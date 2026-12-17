@@ -1,4 +1,4 @@
-# Core Web Vitals Fixer
+# Patel Labs Core Web Vitals Fixer
 
 Test a page with Google PageSpeed Insights and get a prioritised list of **WordPress-specific fixes** (settings, snippets, .htaccess rules) for LCP, INP and CLS.
 
