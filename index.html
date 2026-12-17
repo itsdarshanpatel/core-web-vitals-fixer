@@ -43,6 +43,9 @@ footer{margin-top:36px;color:var(--mu);font-size:14px}
   <details style="border:0;background:none;margin:10px 0 0"><summary style="padding:0" class="mu">Optional: use your own Google API key (if the free quota is used up)</summary>
     <div class="row" style="margin-top:8px"><input id="key" type="text" placeholder="Google API key (not stored)" autocomplete="off" spellcheck="false" style="flex:1;min-width:220px" aria-label="Google API key">
     <span class="mu">Create one free in Google Cloud: enable "PageSpeed Insights API". The key is sent only to Google.</span></div></details>
+  <details id="alt" style="border:0;background:none;margin:6px 0 0"><summary style="padding:0" class="mu">No key? Load a Lighthouse report instead</summary>
+    <div class="row" style="margin-top:8px"><input type="file" id="jsonFile" accept=".json,application/json" aria-label="Lighthouse JSON report" class="mu">
+    <span class="mu">Run <a href="https://pagespeed.web.dev/" target="_blank" rel="noopener">pagespeed.web.dev</a> or Chrome DevTools, Lighthouse, then save the report as JSON (DevTools: the three-dot menu, "Save as JSON"). The file is read in your browser only.</span></div></details>
   <p class="mu" style="margin:10px 0 0">The test takes 20 to 60 seconds. Only the page address is sent to Google; nothing is stored by this tool.</p>
 </form>
 
@@ -73,7 +76,7 @@ footer{margin-top:36px;color:var(--mu);font-size:14px}
   var $=function(i){return document.getElementById(i)};
   var last=null;
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-  function showErr(t){$('err').textContent=t;$('err').hidden=false;$('status').textContent=''}
+  function showErr(t,open){$('err').textContent=t;$('err').hidden=false;$('status').textContent='';if(open){document.querySelectorAll('#f details').forEach(function(d){d.open=true})}}
   function card(name,label,lab,field){
     var v=field!=null?field:lab,src=field!=null?'real users':'lab test',r=CWV.rate(name,v);
     return '<div class="mc"><span>'+label+'</span><b class="'+r+'">'+CWV.fmt(name,v)+'</b><span>'+(v==null?'no data':({good:'Good',needs:'Needs work',poor:'Poor',na:''})[r]+' · '+src)+'</span></div>';
@@ -110,12 +113,22 @@ footer{margin-top:36px;color:var(--mu);font-size:14px}
     fetch(CWV.apiUrl(url,strategy,key),{signal:ctl.signal}).then(function(r){
       return r.json().catch(function(){return {}}).then(function(b){return {ok:r.ok,status:r.status,body:b}});
     }).then(function(r){
-      if(!r.ok)throw {friendly:CWV.friendlyError(r.status,r.body)};
+      if(!r.ok)throw {friendly:CWV.friendlyError(r.status,r.body),quota:r.status===429||r.status===403};
       if(!r.body||!r.body.lighthouseResult)throw {friendly:'Google returned no results for this page. Try again.'};
       render(r.body,url,strategy);
     }).catch(function(err){
-      showErr(err&&err.friendly?err.friendly:(err&&err.name==='AbortError'?'The test took too long. Please try again.':'Could not reach Google PageSpeed Insights. Check your connection and try again.'));
+      showErr(err&&err.friendly?err.friendly+(err.quota?' You can also load a Lighthouse JSON report below.':''):(err&&err.name==='AbortError'?'The test took too long. Please try again.':'Could not reach Google PageSpeed Insights. Check your connection and try again.'),!!(err&&err.quota));
     }).then(function(){clearTimeout(to);btn.disabled=false;btn.textContent='Test page'});
+  });
+  $('jsonFile').addEventListener('change',function(e){
+    var f=e.target.files[0];if(!f)return;$('err').hidden=true;$('res').hidden=true;
+    if(f.size>25*1024*1024){showErr('That file is larger than 25 MB.');return}
+    var rd=new FileReader();rd.onload=function(){
+      var o=null;try{o=CWV.wrap(JSON.parse(String(rd.result)))}catch(x){}
+      if(!o){showErr('That file is not a Lighthouse report. Save the report as JSON from PageSpeed Insights or Chrome DevTools and try again.');return}
+      var lh=o.lighthouseResult,u=lh.finalUrl||lh.requestedUrl||'';
+      render(o,u,(lh.configSettings&&lh.configSettings.formFactor)||'mobile');
+    };rd.readAsText(f);
   });
   $('copy').addEventListener('click',function(){
     if(!last)return;var t=CWV.markdown(last.url,last.strategy,last.m,last.list);

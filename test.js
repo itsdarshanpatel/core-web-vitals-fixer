@@ -19,4 +19,5 @@ assert.equal(C.normalizeUrl('example.com/a'),'https://example.com/a');assert.equ
 assert(C.apiUrl('https://a.com/?x=1&y=2','desktop','K').includes('url=https%3A%2F%2Fa.com%2F%3Fx%3D1%26y%3D2&strategy=desktop'));
 assert(C.friendlyError(429,{}).includes('quota'));
 assert.deepStrictEqual(C.metrics({}).lab.LCP,null);assert.deepStrictEqual(C.issues({}),[]);
+assert.strictEqual(C.wrap({foo:1}),null);assert(C.wrap({audits:{},categories:{}}).lighthouseResult);assert.strictEqual(C.wrap(psi),psi);assert.strictEqual(C.wrap('x'),null);
 console.log('cwv tests passed, issues:',ids.join(','));

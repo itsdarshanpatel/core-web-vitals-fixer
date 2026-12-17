@@ -146,6 +146,14 @@
     return L.join('\n');
   }
 
+  /** Accept a PSI API response or a bare Lighthouse report (DevTools / CLI export). */
+  function wrap(obj) {
+    if (!obj || typeof obj !== 'object') return null;
+    if (obj.lighthouseResult && obj.lighthouseResult.audits) return obj;
+    if (obj.audits && obj.categories) return { lighthouseResult: obj };
+    return null;
+  }
+
   function apiUrl(url, strategy, key) {
     var u = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=' + encodeURIComponent(url) + '&strategy=' + (strategy === 'desktop' ? 'desktop' : 'mobile') + '&category=performance&locale=en';
     if (key) u += '&key=' + encodeURIComponent(key);
@@ -168,5 +176,5 @@
     return 'The test did not finish' + (msg ? ' (' + msg.slice(0, 160) + ')' : '') + '. Please try again.';
   }
 
-  return { LIMITS: LIMITS, FIXES: FIXES, rate: rate, metrics: metrics, issues: issues, byMetric: byMetric, fmt: fmt, markdown: markdown, apiUrl: apiUrl, normalizeUrl: normalizeUrl, friendlyError: friendlyError, stripTags: stripTags };
+  return { LIMITS: LIMITS, FIXES: FIXES, rate: rate, metrics: metrics, issues: issues, byMetric: byMetric, fmt: fmt, markdown: markdown, apiUrl: apiUrl, wrap: wrap, normalizeUrl: normalizeUrl, friendlyError: friendlyError, stripTags: stripTags };
 });
