@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Core Web Vitals Fixer - WordPress fixes from your PageSpeed test</title>
+<meta name="description" content="Enter your URL. Get your Core Web Vitals (LCP, INP, CLS) and a prioritised list of WordPress-specific fixes with code snippets. Free, uses Google PageSpeed Insights.">
+<link rel="canonical" href="https://itsdarshanpatel.github.io/core-web-vitals-fixer/">
+<style>
+:root{--bg:#0b0d12;--card:#141824;--line:#262c3d;--tx:#e8ebf3;--mu:#98a0b5;--ac:#7c9cff;--ok:#38d39f;--wa:#ffb84d;--er:#ff6b6b}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+a{color:var(--ac)}main{max-width:960px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(1.7rem,4vw,2.4rem);margin:0 0 6px}h2{font-size:1.25rem;margin:26px 0 10px}p.lead{color:var(--mu);margin:0 0 22px;max-width:68ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+input[type=text],input[type=url],select{background:#0d1019;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px}
+#url{flex:1;min-width:220px}button{background:var(--ac);color:#0b0d12;border:0;border-radius:10px;padding:11px 18px;font-weight:700;cursor:pointer;font-size:15px}button.sec{background:#222a3d;color:var(--tx)}button:disabled{opacity:.55;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.mu{color:var(--mu);font-size:14px}
+.m{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.mc{background:#0d1019;border:1px solid var(--line);border-radius:12px;padding:12px}
+.mc b{display:block;font-size:1.5rem}.mc span{font-size:13px;color:var(--mu)}.good{color:var(--ok)}.needs{color:var(--wa)}.poor{color:var(--er)}.na{color:var(--mu)}
+.score{font-size:2.6rem;font-weight:800}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:0}summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style:none;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+summary::-webkit-details-marker{display:none}.tag{font-size:12px;background:#222a3d;border-radius:999px;padding:2px 9px;color:var(--mu)}
+.body{padding:0 16px 14px}.body ul{margin:8px 0 8px 18px;padding:0}.body li{margin:4px 0}code{background:#0d1019;border-radius:5px;padding:1px 5px;font-size:.92em}
+pre{background:#0d1019;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:12.5px;margin:8px 0}
+.err{background:#2b1518;border:1px solid #6a2a30;border-radius:10px;padding:12px;margin:12px 0}[hidden]{display:none!important}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #0b0d12;border-top-color:transparent;border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+footer{margin-top:36px;color:var(--mu);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>Core Web Vitals Fixer</h1>
+<p class="lead">Test any public page with Google PageSpeed Insights and get the fixes in <strong>WordPress terms</strong>: which plugin setting, which snippet, in which order. Free, no sign-up.</p>
+
+<form class="card" id="f">
+  <div class="row">
+    <input id="url" type="text" inputmode="url" autocomplete="url" placeholder="https://your-site.com/" aria-label="Page address" required>
+    <select id="strategy" aria-label="Device"><option value="mobile">Mobile</option><option value="desktop">Desktop</option></select>
+    <button id="go" type="submit">Test page</button>
+  </div>
+  <details style="border:0;background:none;margin:10px 0 0"><summary style="padding:0" class="mu">Optional: use your own Google API key (if the free quota is used up)</summary>
+    <div class="row" style="margin-top:8px"><input id="key" type="text" placeholder="Google API key (not stored)" autocomplete="off" spellcheck="false" style="flex:1;min-width:220px" aria-label="Google API key">
+    <span class="mu">Create one free in Google Cloud: enable "PageSpeed Insights API". The key is sent only to Google.</span></div></details>
+  <p class="mu" style="margin:10px 0 0">The test takes 20 to 60 seconds. Only the page address is sent to Google; nothing is stored by this tool.</p>
+</form>
+
+<div id="status" class="mu" role="status" aria-live="polite"></div>
+<div id="err" class="err" hidden role="alert"></div>
+
+<section id="res" hidden>
+  <div class="card row" style="justify-content:space-between">
+    <div><div class="mu">Lighthouse performance score (<span id="devname"></span>)</div><div class="score" id="score"></div></div>
+    <div class="mu" id="tested" style="max-width:420px;word-break:break-all"></div>
+  </div>
+  <h2>Core Web Vitals</h2>
+  <div class="m" id="vitals"></div>
+  <p class="mu" id="fieldnote"></p>
+  <h2>Fix these first</h2>
+  <div id="issues"></div>
+  <div class="row" style="margin-top:14px"><button class="sec" id="copy" type="button">Copy report (Markdown)</button><span class="mu" id="msg" role="status"></span></div>
+</section>
+
+<footer>
+<p>How it works: your browser calls Google's PageSpeed Insights API and this page turns the audit results into WordPress fixes. Lab results vary between runs by a few points; the real-user data (when shown) is what Google uses for ranking. Always test changes on a staging copy.</p>
+<p>Free and open source (MIT). Built by <a href="https://itsdarshanpatel.com">Darshan Patel</a>, WordPress developer. <a href="https://github.com/itsdarshanpatel/core-web-vitals-fixer">Source on GitHub</a>.</p>
+</footer>
+</main>
+<script src="cwv.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var last=null;
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function showErr(t){$('err').textContent=t;$('err').hidden=false;$('status').textContent=''}
+  function card(name,label,lab,field){
+    var v=field!=null?field:lab,src=field!=null?'real users':'lab test',r=CWV.rate(name,v);
+    return '<div class="mc"><span>'+label+'</span><b class="'+r+'">'+CWV.fmt(name,v)+'</b><span>'+(v==null?'no data':({good:'Good',needs:'Needs work',poor:'Poor',na:''})[r]+' · '+src)+'</span></div>';
+  }
+  function render(psi,url,strategy){
+    var m=CWV.metrics(psi),list=CWV.issues(psi);
+    last={url:url,strategy:strategy,m:m,list:list};
+    $('devname').textContent=strategy;$('tested').textContent='Tested: '+(m.finalUrl||url);
+    var sc=m.score;$('score').textContent=sc==null?'n/a':sc+' / 100';$('score').className='score '+(sc==null?'na':sc>=90?'good':sc>=50?'needs':'poor');
+    var inp=m.field.INP;
+    $('vitals').innerHTML=card('LCP','Largest Contentful Paint',m.lab.LCP,m.field.LCP)+card('INP','Interaction to Next Paint',null,inp)+card('CLS','Cumulative Layout Shift',m.lab.CLS,m.field.CLS)+card('TBT','Total Blocking Time (lab)',m.lab.TBT,null)+card('FCP','First Contentful Paint',m.lab.FCP,m.field.FCP);
+    $('fieldnote').textContent=m.hasField?'Where real-user data exists, it is shown instead of the lab number. INP is measured only from real users.':'Google has no real-user data for this page (not enough visitors yet), so lab numbers are shown. INP needs real-user data; Total Blocking Time is its lab stand-in.';
+    var html='';
+    if(!list.length)html='<div class="card">No major issues found in the audits this tool covers. Nice work.</div>';
+    list.forEach(function(x,i){
+      html+='<details'+(i<2?' open':'')+'><summary><span>'+(i+1)+'. '+esc(x.fix.t)+'</span>'+x.fix.m.map(function(k){return '<span class="tag">'+k+'</span>'}).join('')+(x.savingsMs?'<span class="tag">~'+x.savingsMs+' ms</span>':'')+'</summary><div class="body"><p class="mu">'+esc(x.fix.why)+'</p><ul>'+x.fix.steps.map(function(s){return '<li>'+s+'</li>'}).join('')+'</ul>'+
+        (x.items.length?'<p class="mu">Found on your page:</p><ul>'+x.items.map(function(i){return '<li><code>'+esc(i)+'</code></li>'}).join('')+'</ul>':'')+
+        (x.fix.code?'<p class="mu">Example (adapt the names, test on staging):</p><pre><code></code></pre>':'')+'</div></details>';
+    });
+    $('issues').innerHTML=html;
+    var pres=$('issues').querySelectorAll('pre code'),k=0;
+    list.forEach(function(x){if(x.fix.code){pres[k++].textContent=x.fix.code}});
+    $('res').hidden=false;$('status').textContent='Done.';
+    $('res').scrollIntoView({behavior:'smooth'});
+  }
+  $('f').addEventListener('submit',function(e){
+    e.preventDefault();$('err').hidden=true;$('res').hidden=true;$('msg').textContent='';
+    var url=CWV.normalizeUrl($('url').value);
+    if(!url){showErr('Please enter a full public address, for example https://example.com/');return}
+    var strategy=$('strategy').value,key=$('key').value.trim();
+    var btn=$('go');btn.disabled=true;btn.innerHTML='<span class="spin"></span>Testing...';
+    $('status').textContent='Google is loading your page. This takes 20 to 60 seconds...';
+    var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},120000);
+    fetch(CWV.apiUrl(url,strategy,key),{signal:ctl.signal}).then(function(r){
+      return r.json().catch(function(){return {}}).then(function(b){return {ok:r.ok,status:r.status,body:b}});
+    }).then(function(r){
+      if(!r.ok)throw {friendly:CWV.friendlyError(r.status,r.body)};
+      if(!r.body||!r.body.lighthouseResult)throw {friendly:'Google returned no results for this page. Try again.'};
+      render(r.body,url,strategy);
+    }).catch(function(err){
+      showErr(err&&err.friendly?err.friendly:(err&&err.name==='AbortError'?'The test took too long. Please try again.':'Could not reach Google PageSpeed Insights. Check your connection and try again.'));
+    }).then(function(){clearTimeout(to);btn.disabled=false;btn.textContent='Test page'});
+  });
+  $('copy').addEventListener('click',function(){
+    if(!last)return;var t=CWV.markdown(last.url,last.strategy,last.m,last.list);
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){$('msg').textContent='Copied.'},function(){$('msg').textContent='Copy is blocked by your browser.'});
+  });
+  var q=new URLSearchParams(location.search).get('url');if(q){$('url').value=q}
+})();
+</script>
+</body>
+</html>
