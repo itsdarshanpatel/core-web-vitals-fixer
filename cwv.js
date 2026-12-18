@@ -1,4 +1,4 @@
-/* Patel Labs Core Web Vitals Fixer: turns a PageSpeed Insights (Lighthouse) result into WordPress fixes. MIT licence. */
+/* Speedwright Core Web Vitals Fixer: turns a PageSpeed Insights (Lighthouse) result into WordPress fixes. MIT licence. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) { module.exports = factory(); }
   else { root.CWV = factory(); }
@@ -142,7 +142,7 @@
       if (x.items.length) L.push('   - Found: ' + x.items.join('; '));
       L.push('');
     });
-    L.push('_Generated with Patel Labs Core Web Vitals Fixer, https://itsdarshanpatel.github.io/core-web-vitals-fixer/_');
+    L.push('_Generated with Speedwright Core Web Vitals Fixer, https://itsdarshanpatel.github.io/core-web-vitals-fixer/_');
     return L.join('\n');
   }
 
